@@ -172,7 +172,7 @@ html{overflow:clip}body{position:fixed;inset:0}
 @media(max-width:800px){.monitor-summary{display:none}.page.monitoring-page .intro h2{font-size:24px}.page.monitoring-page .intro h2 span{display:inline}.page.monitoring-page .intro .subtitle{font-size:13px;margin:8px 0 0;line-height:1.65}.monitor-lead h3{font-size:19px}.monitor-content p{font-size:15px}.monitor-project-title{font-size:23px}.monitor-step h4{font-size:17px}.monitor-project{margin-top:24px}}
 @media(min-width:801px) and (max-height:650px){.monitor-summary{margin-top:12px}.monitor-summary-item{padding:10px 0}}
 
-</style>
+.monitor-page .monitor-step{margin-top:20px}.monitor-page .monitor-step .image-frame{margin-top:0}.monitor-page .monitor-project:first-of-type{margin-top:0}</style>
 </head><body>
 <main class="book">
 <div class="signature"><h1>吴屿然</h1><p>数据分析与可视化作品集</p></div>
@@ -228,7 +228,7 @@ page.classList.add('monitoring-page');
 const summary=el('div','monitor-summary');
 [['竞品监控','链接与 SKU 管理 · 价格巡检 · 历史留存'],['内容推送','多来源检查 · 图文整理 · 发送追溯']].forEach(([h,p])=>{const row=el('div','monitor-summary-item');row.append(el('h3','',h),el('p','',p));summary.append(row)});intro.append(summary);
 const panel=el('div','gallery monitor-content');
-const lead=el('div','monitor-lead');lead.append(el('h3','','从需求到可运行程序'),el('p','','以重复性的信息检查为起点，先明确监测对象、结果字段与使用场景，再拆分配置、采集、调度、整理、推送和记录模块。以下结合实际界面，呈现两套程序的开发思路与功能流程。'));panel.append(lead);
+
 const projects=[
  {title:'竞品监控',desc:'把分散在多个电商平台的商品链接，整理成可管理、可检查、可回溯的监测对象。',steps:[
  ['需求与字段设计','以平台、店铺、类目、商品和规格为基础组织数据，明确当前价格、检查状态与最近检查时间等输出字段。'],
@@ -241,7 +241,7 @@ const projects=[
  ['推送联调与历史追溯','串联启动监测、队列处理、消息发送与历史查询，在接收端核对正文、图片和链接展示；通过发送时间、状态及详情记录，追溯每次推送的来源与结果。']
  ],images:[3,4,5]}
 ];
-projects.forEach(project=>{const section=el('section','monitor-project');section.append(el('h3','monitor-project-title',project.title),el('p','monitor-project-desc',project.desc));project.steps.forEach(([h,p],i)=>{const step=el('div','monitor-step');step.append(el('h4','',h),el('p','',p));const source=item.images[project.images[i]],frame=el('figure','image-frame'),button=el('button','image-open'),image=el('img'),expand=el('span','expand');image.src=source.src;image.alt=source.alt;image.decoding='async';button.type='button';button.setAttribute('aria-label','放大查看'+source.alt);button.append(image);expand.append(icon('expand'));frame.append(button,expand);button.addEventListener('click',()=>openViewer(image));step.append(frame);section.append(step)});panel.append(section)});spread.append(panel);
+projects.forEach(project=>{const section=el('section','monitor-project');project.steps.forEach(([h,p],i)=>{const step=el('div','monitor-step');const source=item.images[project.images[i]],frame=el('figure','image-frame'),button=el('button','image-open'),image=el('img'),expand=el('span','expand');image.src=source.src;image.alt=source.alt;image.decoding='async';button.type='button';button.setAttribute('aria-label','放大查看'+source.alt);button.append(image);expand.append(icon('expand'));frame.append(button,expand);button.addEventListener('click',()=>openViewer(image));step.append(frame);section.append(step)});panel.append(section)});spread.append(panel);
 }else if(index>0){const metrics=el('div','metrics');item.metrics.forEach(m=>{const row=el('div','metric');row.append(el('div','metric-label',m.label),metricValue(m.value),el('div','metric-desc',m.desc));metrics.append(row)});intro.append(metrics);const gallery=el('div','gallery'),figure=el('figure','image-frame'),open=el('button','image-open'),image=el('img'),expand=el('span','expand');expand.append(icon('expand'));open.setAttribute('aria-label','放大查看'+item.title);image.decoding='async';image.src=item.images[0].src;image.alt=item.images[0].alt||'用户区域分布与毛利结构';open.append(image);figure.append(open,expand);gallery.append(figure);open.addEventListener('click',()=>openViewer(image));const caption=el('div','caption-row');caption.append(el('span','image-caption',image.alt),el('span','index',item.number+' / DATA ANALYSIS'));gallery.append(caption);
 if(item.images.length>1){gallery.classList.add('gallery-stack');item.images.slice(1).forEach(source=>{const frame=el('figure','image-frame'),button=el('button','image-open'),nextImage=el('img'),expand=el('span','expand');nextImage.src=source.src;nextImage.alt=source.alt||'RFM 分层明细';nextImage.decoding='async';button.setAttribute('aria-label','放大查看'+nextImage.alt);button.append(nextImage);expand.append(icon('expand'));frame.append(button,expand);button.addEventListener('click',()=>openViewer(nextImage));gallery.insertBefore(frame,caption)})}spread.append(gallery);
 }else{
