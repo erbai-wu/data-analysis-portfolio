@@ -173,7 +173,190 @@ html{overflow:clip}body{position:fixed;inset:0}
 @media(min-width:801px) and (max-height:650px){.monitor-summary{margin-top:12px}.monitor-summary-item{padding:10px 0}}
 
 .monitor-page .monitor-step{margin-top:20px}.monitor-page .monitor-step .image-frame{margin-top:0}.monitor-page .monitor-project:first-of-type{margin-top:0}</style>
+<style>
+  html:has(#portfolio-intro[open]) { overflow: hidden; }
+  #portfolio-intro[open] {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: #151519;
+  }
+  #portfolio-intro .intro-stage {
+    position: relative;
+    width: min(100vw, 177.778vh);
+    width: min(100vw, 177.778dvh);
+    aspect-ratio: 16 / 9;
+    outline: none;
+  }
+  #portfolio-intro video, #portfolio-intro img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  #portfolio-intro [hidden] { display: none; }
+  #portfolio-intro .intro-credit {
+    position: absolute;
+    inset: 40% 0 auto;
+    margin: 0;
+    color: #f4f0e5;
+    text-align: center;
+    font-size: clamp(24px, 5vw, 64px);
+    font-weight: 700;
+  }
+  #portfolio-intro button {
+    position: absolute;
+    top: min(64%, calc(100% - 48px));
+    left: 50%;
+    transform: translateX(-50%);
+    min-height: 44px;
+    padding: 0 23px;
+    border: 1px solid #c1beb2;
+    border-radius: 999px;
+    background: #18181d;
+    color: #f4f0e5;
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  #portfolio-intro button:hover {
+    background: #f4f0e5;
+    color: #18181d;
+  }
+  #portfolio-intro button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+</style>
 </head><body>
+<dialog id="portfolio-intro" aria-label="开场动画" closedby="none">
+  <div class="intro-stage" tabindex="-1" autofocus>
+    <video muted playsinline preload="none" aria-hidden="true"></video>
+    <img hidden alt="沱沱河 DODO">
+    <p class="intro-credit" hidden>沱沱河</p>
+    <button type="button" hidden>进入作品集</button>
+  </div>
+</dialog>
+<script>
+  (() => {
+    const intro = document.querySelector('#portfolio-intro');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sessionKey = 'portfolio-intro-clean-v3';
+    const hasPortfolioRoute = () => /^(?:0?[1-7]|cases|monitoring|dashboards|cover|top)$/.test(location.hash.slice(1));
+    let state;
+    try {
+      state = sessionStorage.getItem(sessionKey);
+    } catch {
+      // Storage can be unavailable in restricted browsing contexts.
+    }
+    if (hasPortfolioRoute() || state === 'entered' || !intro.showModal) {
+      intro.remove();
+      return;
+    }
+
+    const video = intro.querySelector('video');
+    const still = intro.querySelector('img');
+    const credit = intro.querySelector('.intro-credit');
+    const enter = intro.querySelector('button');
+    const events = new AbortController();
+    const { signal } = events;
+    let mediaTimer;
+
+    function remember(nextState) {
+      try {
+        sessionStorage.setItem(sessionKey, nextState);
+      } catch {
+        // The current page still works if storage is unavailable.
+      }
+    }
+
+    function stopMedia() {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+
+    function openPortfolio() {
+      events.abort();
+      clearTimeout(mediaTimer);
+      intro.close();
+      stopMedia();
+      intro.remove();
+    }
+
+    function showEntry(keepVideoFrame = false) {
+      if (!intro.open || !enter.hidden) return;
+      clearTimeout(mediaTimer);
+      if (!keepVideoFrame) {
+        video.hidden = true;
+        stopMedia();
+        still.hidden = false;
+        still.src = './assets/intro/portfolio-intro-clean-end.jpg';
+      }
+      remember('entry');
+      enter.hidden = false;
+      enter.focus({ preventScroll: true });
+    }
+
+    function watchMedia() {
+      if (!enter.hidden) return;
+      clearTimeout(mediaTimer);
+      mediaTimer = setTimeout(() => {
+        if (!video.ended && (video.paused || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) {
+          showEntry();
+        }
+      }, 6000);
+    }
+
+    enter.addEventListener('click', () => {
+      remember('entered');
+      openPortfolio();
+      document.querySelector('#tab-cover')?.focus({ preventScroll: true });
+    }, { signal });
+    intro.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') event.preventDefault();
+    }, { signal });
+    intro.addEventListener('cancel', (event) => event.preventDefault(), { signal });
+    window.addEventListener('hashchange', () => {
+      if (hasPortfolioRoute()) openPortfolio();
+    }, { signal });
+    reducedMotion.addEventListener('change', (event) => {
+      if (event.matches) showEntry();
+    }, { signal });
+    still.addEventListener('error', () => {
+      still.hidden = true;
+      credit.hidden = false;
+    }, { signal, once: true });
+    video.addEventListener('error', () => showEntry(), { signal });
+    video.addEventListener('playing', () => clearTimeout(mediaTimer), { signal });
+    video.addEventListener('waiting', watchMedia, { signal });
+    video.addEventListener('pause', watchMedia, { signal });
+    video.addEventListener('ended', () => showEntry(true), { signal, once: true });
+
+    intro.showModal();
+    if (reducedMotion.matches || state === 'entry') {
+      showEntry();
+      return;
+    }
+    video.muted = true;
+    video.poster = './assets/intro/portfolio-intro-clean-poster.jpg';
+    video.src = './assets/intro/portfolio-intro-clean.mp4';
+    watchMedia();
+    video.play().catch(() => showEntry());
+  })();
+</script>
 <main class="book">
 <div class="signature"><h1>吴屿然</h1><p>数据分析与可视化作品集</p></div>
 <nav class="bookmarks" role="tablist" aria-orientation="vertical" aria-label="作品集封面与七个模块"></nav>
