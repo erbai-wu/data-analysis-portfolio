@@ -239,12 +239,28 @@ html{overflow:clip}body{position:fixed;inset:0}
     outline: 2px solid #fff;
     outline-offset: 3px;
   }
+  #portfolio-intro .intro-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(244, 240, 229, .16);
+    overflow: hidden;
+  }
+  #portfolio-intro .intro-progress b {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #f4f0e5;
+  }
 </style>
 </head><body>
 <dialog id="portfolio-intro" aria-label="开场动画" closedby="none">
   <div class="intro-stage" tabindex="-1" autofocus>
     <video muted playsinline preload="none" aria-hidden="true"></video>
     <img hidden alt="沱沱河 DODO">
+    <i class="intro-progress" hidden><b></b></i>
     <p class="intro-credit" hidden>沱沱河</p>
     <button type="button" hidden>进入作品集</button>
   </div>
@@ -270,8 +286,13 @@ html{overflow:clip}body{position:fixed;inset:0}
     const still = intro.querySelector('img');
     const credit = intro.querySelector('.intro-credit');
     const enter = intro.querySelector('button');
+    const bar = intro.querySelector('.intro-progress');
+    const barFill = bar.firstElementChild;
     const events = new AbortController();
     const { signal } = events;
+    const INTRO_VIDEO = './assets/intro/portfolio-intro-clean-v3.mp4';
+    const MIN_SAMPLE_BYTES = 65536;
+    const MAX_WAIT_MS = 20000;
 
     function remember(nextState) {
       try {
@@ -283,6 +304,7 @@ html{overflow:clip}body{position:fixed;inset:0}
 
     function stopMedia() {
       video.pause();
+      if (video.src.startsWith('blob:')) URL.revokeObjectURL(video.src);
       video.removeAttribute('src');
       video.load();
     }
@@ -305,6 +327,38 @@ html{overflow:clip}body{position:fixed;inset:0}
       remember('entry');
       enter.hidden = false;
       enter.focus({ preventScroll: true });
+    }
+
+    async function preloadAndPlay() {
+      const response = await fetch(INTRO_VIDEO, { cache: 'force-cache' });
+      if (!response.ok || !response.body) throw new Error('intro fetch failed');
+      const total = Number(response.headers.get('content-length')) || 0;
+      const reader = response.body.getReader();
+      const chunks = [];
+      let got = 0;
+      const started = performance.now();
+      let sampled = false;
+      bar.hidden = false;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        if (total) barFill.style.width = Math.min(100, got / total * 100) + '%';
+        if (!sampled && total && (got >= MIN_SAMPLE_BYTES || performance.now() - started > 4000)) {
+          sampled = true;
+          const elapsed = Math.max(1, performance.now() - started);
+          const eta = (total - got) / (got / elapsed);
+          if (eta > MAX_WAIT_MS) {
+            await reader.cancel();
+            throw new Error('intro too slow');
+          }
+        }
+      }
+      if (!got) throw new Error('intro empty');
+      bar.hidden = true;
+      video.src = URL.createObjectURL(new Blob(chunks, { type: 'video/mp4' }));
+      await video.play();
     }
 
     enter.addEventListener('click', () => {
@@ -336,8 +390,7 @@ html{overflow:clip}body{position:fixed;inset:0}
     }
     video.muted = true;
     video.poster = './assets/intro/portfolio-intro-clean-poster.jpg';
-    video.src = './assets/intro/portfolio-intro-clean-v2.mp4';
-    video.play().catch(() => showEntry());
+    preloadAndPlay().catch(() => showEntry());
   })();
 </script>
 <main class="book">
