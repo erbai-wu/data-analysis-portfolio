@@ -253,7 +253,7 @@ html{overflow:clip}body{position:fixed;inset:0}
   (() => {
     const intro = document.querySelector('#portfolio-intro');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sessionKey = 'portfolio-intro-clean-v3';
+    const sessionKey = 'portfolio-intro-clean-v4';
     const hasPortfolioRoute = () => /^(?:0?[1-7]|cases|monitoring|dashboards|cover|top)$/.test(location.hash.slice(1));
     let state;
     try {
@@ -272,7 +272,6 @@ html{overflow:clip}body{position:fixed;inset:0}
     const enter = intro.querySelector('button');
     const events = new AbortController();
     const { signal } = events;
-    let mediaTimer;
 
     function remember(nextState) {
       try {
@@ -290,7 +289,6 @@ html{overflow:clip}body{position:fixed;inset:0}
 
     function openPortfolio() {
       events.abort();
-      clearTimeout(mediaTimer);
       intro.close();
       stopMedia();
       intro.remove();
@@ -298,7 +296,6 @@ html{overflow:clip}body{position:fixed;inset:0}
 
     function showEntry(keepVideoFrame = false) {
       if (!intro.open || !enter.hidden) return;
-      clearTimeout(mediaTimer);
       if (!keepVideoFrame) {
         video.hidden = true;
         stopMedia();
@@ -308,16 +305,6 @@ html{overflow:clip}body{position:fixed;inset:0}
       remember('entry');
       enter.hidden = false;
       enter.focus({ preventScroll: true });
-    }
-
-    function watchMedia() {
-      if (!enter.hidden) return;
-      clearTimeout(mediaTimer);
-      mediaTimer = setTimeout(() => {
-        if (!video.ended && (video.paused || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)) {
-          showEntry();
-        }
-      }, 6000);
     }
 
     enter.addEventListener('click', () => {
@@ -340,9 +327,6 @@ html{overflow:clip}body{position:fixed;inset:0}
       credit.hidden = false;
     }, { signal, once: true });
     video.addEventListener('error', () => showEntry(), { signal });
-    video.addEventListener('playing', () => clearTimeout(mediaTimer), { signal });
-    video.addEventListener('waiting', watchMedia, { signal });
-    video.addEventListener('pause', watchMedia, { signal });
     video.addEventListener('ended', () => showEntry(true), { signal, once: true });
 
     intro.showModal();
@@ -353,7 +337,6 @@ html{overflow:clip}body{position:fixed;inset:0}
     video.muted = true;
     video.poster = './assets/intro/portfolio-intro-clean-poster.jpg';
     video.src = './assets/intro/portfolio-intro-clean.mp4';
-    watchMedia();
     video.play().catch(() => showEntry());
   })();
 </script>
