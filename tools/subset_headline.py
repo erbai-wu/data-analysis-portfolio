@@ -23,6 +23,7 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/120.0 Safari/537.36')
 
 FONTS = {
+    'noto900': ('Noto+Sans+SC:wght@900', 'noto-sc-900', 'Noto Sans SC 900（超粗方正）'),
     'kuaile': ('ZCOOL+KuaiLe', 'zcool-kuaile', '站酷快乐体'),
     'huangyou': ('ZCOOL+QingKe+HuangYou', 'zcool-huangyou', '站酷庆科黄油体'),
 }

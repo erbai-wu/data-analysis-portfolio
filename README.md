@@ -10,7 +10,9 @@
 
 ## 封面字体
 
-封面标题使用站酷快乐体（ZCOOL KuaiLe，OFL 授权），通过 `assets/fonts/zcool-kuaile-sub*.woff2` 内嵌，只包含标题用到的字符（约 1.9KB）。
+封面标题使用 Noto Sans SC 900（OFL 授权），通过 `assets/fonts/noto-sc-900-sub*.woff2` 内嵌，只包含标题用到的字符（约 2.9KB）。
 
-- 改标题文案后运行 `python tools/subset_headline.py` 重新生成子集，并按输出更新 `index.html` 中 `@font-face` 的 `unicode-range`。
-- 切回站酷庆科黄油体：`python tools/subset_headline.py huangyou`，再把 `@font-face` 的 `src` 改成 `zcool-huangyou-sub*.woff2`。
+- 改标题文案后运行 `python tools/subset_headline.py noto900` 重新生成子集，并按输出更新 `index.html` 中 `@font-face` 的 `unicode-range`。
+- 备选（子集已随仓库保留，换 `src` 与 `font-weight` 即可切换）：
+  - `python tools/subset_headline.py kuaile` → 站酷快乐体，手写感圆体，`font-weight:400`
+  - `python tools/subset_headline.py huangyou` → 站酷庆科黄油体，圆角粗黑，`font-weight:400`
